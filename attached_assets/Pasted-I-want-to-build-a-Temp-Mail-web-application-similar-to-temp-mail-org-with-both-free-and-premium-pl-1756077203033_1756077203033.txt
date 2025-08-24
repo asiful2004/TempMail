@@ -1,0 +1,57 @@
+I want to build a "Temp Mail" web application similar to temp-mail.org with both free and premium plans.  
+Here are the detailed requirements:
+
+1. **Tech Stack**
+   - Backend: Node.js (Express.js or NestJS)
+   - Frontend: Next.js with TailwindCSS (Dark/Light mode support)
+   - Database: MongoDB
+   - Mail Server: Use a Dockerized mail server (Mailcow/Mailu or custom Postfix+Dovecot)
+   - Payment Gateway: Integrate **UddoktaPay** (Bangladeshi payment gateway).
+   - Hosting: The app should be deployable on a VPS with Docker + Cloudflare.
+
+2. **Free Plan Features**
+   - User can generate 1 temporary email address (random@subdomain.domain.com).
+   - Each email lasts **10 minutes** by default.
+   - If user watches an ad → extend time by +10 minutes.
+   - Maximum extend limit = 30 minutes.
+   - Only one email at a time. If new one is generated, old one is deleted.
+
+3. **Premium Plan Features**
+   - Login system with JWT authentication.
+   - Premium subscription pricing:
+     - $1/month
+     - $10/year (discounted to $7/year with a 72-hour sales timer that auto-resets).
+   - Premium user can:
+     - Create **custom emails** under the domain (example: username@arodx.com).
+     - Each inbox lives **24 hours**, and can be extended +12h up to **72h max**.
+     - Hold up to 5 active email addresses simultaneously.
+     - Organize inbox (folders, read/unread).
+     - Switch between Dark/Light mode.
+     - On reopening browser → popup asking: *“Do you want to restore your previous inbox data?”*
+
+4. **Ads System**
+   - Free users must see ads.
+   - When ad is watched → backend increases email TTL (+10 min).
+   - Use dummy ad system for now (later integrate AdSense or custom).
+
+5. **UI/UX Requirements**
+   - Clean and modern UI (TailwindCSS).
+   - Mobile responsive.
+   - Premium upsell popups for free users.
+   - Sales timer (72h discount) should look real and auto-reset when expired.
+
+6. **Payment Integration**
+   - Add **UddoktaPay API** for premium plan purchase.
+   - Payment flow: User selects plan → redirect to UddoktaPay checkout → on success, upgrade user to premium.
+   - Store payment history in DB.
+
+7. **Deployment**
+   - Prepare Docker setup for full system (Mail server + Backend + Frontend).
+   - Make sure Cloudflare works with MX records for receiving emails.
+
+8. **Security**
+   - Prevent abuse with rate limiting + captcha.
+   - Encrypt mail content in DB.
+   - Add CSRF + XSS protection.
+
+👉 Please generate step-by-step code and instructions for this project. Start with the backend (Node.js + Express + MongoDB + Mail handling API), then the frontend (Next.js + Tailwind), then UddoktaPay integration, and finally deployment setup.
