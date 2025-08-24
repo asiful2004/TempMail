@@ -54,8 +54,17 @@ async function checkRateLimit(req: AuthRequest, res: Response, next: NextFunctio
     }
   }
 
-  if ((rateLimit.emailsGenerated || 0) >= 5) { // 5 emails per hour for free users
-    return res.status(429).json({ error: "Rate limit exceeded. Please try again later." });
+  // Check if limit exceeded - More generous limits for better UX
+  // Free users: 20 emails per hour, Premium users: unlimited
+  const userId = req.headers.authorization && req.user ? req.user.userId : null;
+  const user = userId ? await storage.getUser(userId) : null;
+  const emailLimit = user?.isPremium ? 1000 : 20; // Effectively unlimited for premium
+  
+  if ((rateLimit.emailsGenerated || 0) >= emailLimit) {
+    return res.status(429).json({ 
+      error: `Rate limit exceeded. ${user?.isPremium ? 'Please contact support.' : 'Free users can generate up to 20 emails per hour.'} Try again later.`,
+      resetAt: rateLimit.resetAt
+    });
   }
 
   req.rateLimit = rateLimit;

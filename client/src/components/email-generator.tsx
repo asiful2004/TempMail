@@ -300,9 +300,14 @@ export function EmailGenerator({
           {/* Information Box */}
           <div className="text-xs bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
             <div className="flex items-center justify-between">
-              <span className="text-gray-600 dark:text-gray-400">
-                {user?.isPremium ? "Premium: Up to 5 active emails" : "Free: 1 active email (replaces current)"}
-              </span>
+              <div>
+                <span className="text-gray-600 dark:text-gray-400">
+                  {user?.isPremium ? "Premium: Up to 5 active emails" : "Free: 1 active email (replaces current)"}
+                </span>
+                <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Rate limit: {user?.isPremium ? "Unlimited" : "20 emails/hour"}
+                </div>
+              </div>
               <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full text-blue-800 dark:text-blue-200">
                 @aronode.com
               </span>
