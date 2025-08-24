@@ -232,7 +232,7 @@ export function EmailGenerator({
                 className="flex-1"
                 data-testid="input-custom-email"
               />
-              <span className="self-center text-sm text-gray-500">@tempmail.dev</span>
+              <span className="self-center text-sm text-gray-500">@aronode.com</span>
               <Button 
                 onClick={() => generateCustomEmailMutation.mutate(customName)}
                 disabled={!customName.trim() || generateCustomEmailMutation.isPending}

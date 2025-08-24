@@ -147,7 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate random email
       const randomString = Math.random().toString(36).substring(2, 8);
-      const domain = process.env.DOMAIN || "tempmail.dev";
+      const domain = process.env.DOMAIN || "aronode.com";
       const emailAddress = `temp_${randomString}@${domain}`;
       
       // Free users get 10 minutes, premium users get 24 hours
@@ -184,7 +184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check if custom name is available
-      const domain = process.env.DOMAIN || "tempmail.dev";
+      const domain = process.env.DOMAIN || "aronode.com";
       const emailAddress = `${customName}@${domain}`;
       const existing = await storage.getTempEmailByAddress(emailAddress);
       if (existing && existing.isActive) {
