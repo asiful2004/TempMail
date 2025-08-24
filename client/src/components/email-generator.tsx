@@ -32,6 +32,7 @@ export function EmailGenerator({
   const totalDuration = user?.isPremium ? (24 * 60 * 60) : (30 * 60); // 24h or 30min in seconds
   const progressPercentage = currentTempEmail ? (timeRemaining / totalDuration) * 100 : 0;
 
+  // Email generation mutation with enhanced notifications
   const generateEmailMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/temp-emails/generate");
@@ -40,19 +41,23 @@ export function EmailGenerator({
     onSuccess: (data) => {
       onEmailGenerated(data);
       toast({
-        title: "Success",
-        description: "New temporary email generated!",
+        title: "✅ Email Generated Successfully!",
+        description: `New email: ${data.email} | Valid for ${user?.isPremium ? '24 hours' : '10 minutes'}`,
+        duration: 5000,
       });
     },
     onError: (error: any) => {
+      const isRateLimit = error.message?.includes('Rate limit');
       toast({
-        title: "Error",
+        title: isRateLimit ? "⏰ Rate Limit Reached" : "❌ Generation Failed",
         description: error.message || "Failed to generate email",
         variant: "destructive",
+        duration: isRateLimit ? 8000 : 5000,
       });
     }
   });
 
+  // Custom email creation mutation for premium users
   const generateCustomEmailMutation = useMutation({
     mutationFn: async (customName: string) => {
       const response = await apiRequest("POST", "/api/temp-emails/custom", { customName });
@@ -62,15 +67,19 @@ export function EmailGenerator({
       onEmailGenerated(data);
       setCustomName("");
       toast({
-        title: "Success",
-        description: "Custom email created!",
+        title: "🎯 Custom Email Created!",
+        description: `${data.email} is now active for 24 hours`,
+        duration: 5000,
       });
     },
     onError: (error: any) => {
+      const isNameTaken = error.message?.includes('already in use');
+      const isLimitReached = error.message?.includes('Maximum active');
       toast({
-        title: "Error",
+        title: isNameTaken ? "📧 Email Name Taken" : isLimitReached ? "📊 Limit Reached" : "❌ Creation Failed",
         description: error.message || "Failed to create custom email",
         variant: "destructive",
+        duration: 6000,
       });
     }
   });
@@ -97,19 +106,29 @@ export function EmailGenerator({
     }
   });
 
+  // Enhanced clipboard functionality with better feedback
   const copyToClipboard = async () => {
     if (currentTempEmail?.email) {
       try {
         await navigator.clipboard.writeText(currentTempEmail.email);
         toast({
-          title: "Copied!",
-          description: "Email copied to clipboard",
+          title: "📋 Copied to Clipboard!",
+          description: `${currentTempEmail.email} is ready to use`,
+          duration: 3000,
         });
       } catch (error) {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = currentTempEmail.email;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        
         toast({
-          title: "Error",
-          description: "Failed to copy email",
-          variant: "destructive",
+          title: "📋 Copied!",
+          description: "Email copied using fallback method",
+          duration: 3000,
         });
       }
     }
@@ -257,20 +276,39 @@ export function EmailGenerator({
           </div>
         )}
 
-        {/* Generate New Email Button */}
-        <Button 
-          onClick={() => generateEmailMutation.mutate()}
-          className="w-full" 
-          disabled={generateEmailMutation.isPending}
-          data-testid="button-generate-new"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          {generateEmailMutation.isPending ? "Generating..." : "Generate New Email"}
-        </Button>
-        
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-          Generating a new email will delete the current one
-        </p>
+        {/* Generate New Email Button with Enhanced Feedback */}
+        <div className="space-y-3">
+          <Button 
+            onClick={() => generateEmailMutation.mutate()}
+            className="w-full relative overflow-hidden" 
+            disabled={generateEmailMutation.isPending}
+            data-testid="button-generate-new"
+          >
+            {generateEmailMutation.isPending ? (
+              <>
+                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4 mr-2" />
+                Generate New Email
+              </>
+            )}
+          </Button>
+          
+          {/* Information Box */}
+          <div className="text-xs bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-600 dark:text-gray-400">
+                {user?.isPremium ? "Premium: Up to 5 active emails" : "Free: 1 active email (replaces current)"}
+              </span>
+              <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full text-blue-800 dark:text-blue-200">
+                @aronode.com
+              </span>
+            </div>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

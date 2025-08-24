@@ -1,9 +1,11 @@
+// Enhanced Email Inbox Component with Advanced Notifications
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { RefreshCw, Mail } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { RefreshCw, Mail, Clock, User } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface EmailInboxProps {
@@ -14,7 +16,9 @@ interface EmailInboxProps {
 
 export function EmailInbox({ tempEmail, emails, onRefresh }: EmailInboxProps) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
+  // Enhanced mark as read mutation with better feedback
   const markAsReadMutation = useMutation({
     mutationFn: async (emailId: string) => {
       const response = await apiRequest("PATCH", `/api/emails/${emailId}/read`);
@@ -22,6 +26,11 @@ export function EmailInbox({ tempEmail, emails, onRefresh }: EmailInboxProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/emails', tempEmail.id] });
+      toast({
+        title: "📖 Email Marked as Read",
+        description: "Email status updated",
+        duration: 2000,
+      });
     }
   });
 
@@ -34,21 +43,36 @@ export function EmailInbox({ tempEmail, emails, onRefresh }: EmailInboxProps) {
   return (
     <Card className="shadow-lg">
       <CardContent className="p-6">
+        {/* Enhanced Header with Real-time Status */}
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-            Inbox 
-            <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-2">
-              ({tempEmail.email})
+          <div className="flex items-center space-x-3">
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white flex items-center">
+              <Mail className="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" />
+              Inbox
+            </h3>
+            <Badge variant={emails.length > 0 ? "default" : "secondary"} className="px-2 py-1">
+              {emails.length} {emails.length === 1 ? 'Email' : 'Emails'}
+            </Badge>
+            <Badge variant="outline" className="text-xs">
+              <Clock className="h-3 w-3 mr-1" />
+              Auto-refresh: 15s
+            </Badge>
+          </div>
+          <div className="flex items-center space-x-2">
+            <span className="text-xs text-gray-500 dark:text-gray-400 mr-2 font-mono">
+              {tempEmail.email}
             </span>
-          </h3>
-          <Button 
-            onClick={onRefresh} 
-            size="sm" 
-            variant="outline"
-            data-testid="button-refresh-inbox"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+            <Button 
+              onClick={onRefresh} 
+              size="sm" 
+              variant="outline"
+              data-testid="button-refresh-inbox"
+              className="hover:bg-blue-50 dark:hover:bg-blue-900/20"
+            >
+              <RefreshCw className="h-4 w-4 mr-1" />
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {emails.length > 0 ? (

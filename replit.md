@@ -1,6 +1,15 @@
 # Overview
 
-This is a temporary email service application called "TempMail" that provides users with disposable email addresses. The application follows a freemium model with both free and premium tiers. Free users can generate temporary emails that last 10 minutes (extendable through ads), while premium users get enhanced features like custom email addresses, longer durations, and multiple active emails.
+This is a comprehensive temporary email service application called "TempMail" built for aronode.com domain. The application provides users with disposable email addresses following a freemium model with enhanced features.
+
+## Key Features:
+- **Free Tier**: Unlimited generation with 1 active email limit, 10-minute duration (extendable via ads to 30 minutes max)
+- **Premium Tier**: Up to 5 active emails simultaneously, 24-hour duration, custom email names
+- **Domain**: All emails use @aronode.com (configurable via DOMAIN environment variable)
+- **Advanced Notifications**: Rich toast notifications with emojis and contextual feedback
+- **Auto-deletion**: Free users' previous emails are automatically deleted when generating new ones
+- **Rate Limiting**: 5 emails per hour for free users to prevent abuse
+- **Real-time Updates**: Auto-refresh inbox every 15 seconds with visual indicators
 
 # User Preferences
 

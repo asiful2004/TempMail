@@ -117,7 +117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/auth/me', authenticateToken, async (req: AuthRequest, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.userId);
+      const user = await storage.getUser(req.user!.userId);
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
@@ -131,27 +131,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Temp email routes
+  // Temp email routes - Generate new temporary email
   app.post('/api/temp-emails/generate', checkRateLimit, async (req: AuthRequest, res: Response) => {
     try {
-      const ip = req.ip || req.connection.remoteAddress;
-      const userId = req.headers.authorization ? req.user?.userId : null;
+      const ip = req.ip || req.connection.remoteAddress || '';
+      const userId = req.headers.authorization && req.user ? req.user.userId : null;
+      const user = userId ? await storage.getUser(userId) : null;
       
-      // For free users, deactivate existing emails
-      if (!userId || !req.user) {
-        const existingEmails = await storage.getUserActiveTempEmails(undefined, ip);
-        for (const email of existingEmails) {
+      // Get current active emails
+      const activeEmails = await storage.getUserActiveTempEmails(userId, ip);
+      
+      // For FREE users: Only 1 active email allowed (delete previous)
+      if (!user || !user.isPremium) {
+        // Delete all existing active emails for free users
+        for (const email of activeEmails) {
           await storage.expireTempEmail(email.id);
+        }
+      } else {
+        // For PREMIUM users: Maximum 5 active emails
+        if (activeEmails.length >= 5) {
+          return res.status(400).json({ 
+            error: "Maximum active emails reached. Premium users can have up to 5 active emails." 
+          });
         }
       }
 
-      // Generate random email
+      // Generate random email with aronode.com domain
       const randomString = Math.random().toString(36).substring(2, 8);
       const domain = process.env.DOMAIN || "aronode.com";
       const emailAddress = `temp_${randomString}@${domain}`;
       
-      // Free users get 10 minutes, premium users get 24 hours
-      const durationMinutes = userId && req.user ? (24 * 60) : 10;
+      // Email duration: Free users get 10 minutes, premium users get 24 hours
+      const durationMinutes = user?.isPremium ? (24 * 60) : 10;
       const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000);
 
       const tempEmail = await storage.createTempEmail({
@@ -159,13 +170,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email: emailAddress,
         expiresAt,
         extensionsUsed: 0,
-        maxExtensions: userId && req.user ? 5 : 2
+        maxExtensions: user?.isPremium ? 5 : 2 // Premium: 5 extensions, Free: 2 extensions
       });
 
-      // Update rate limit
-      await storage.updateRateLimit(req.rateLimit!.ipAddress, {
-        emailsGenerated: (req.rateLimit!.emailsGenerated || 0) + 1
-      });
+      // Update rate limit counter
+      if (req.rateLimit) {
+        await storage.updateRateLimit(req.rateLimit.ipAddress, {
+          emailsGenerated: (req.rateLimit.emailsGenerated || 0) + 1
+        });
+      }
 
       res.json(tempEmail);
     } catch (error) {
